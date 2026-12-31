@@ -47,7 +47,9 @@ button,.btn{font:700 17px/1.2 Inter,system-ui,sans-serif;min-height:50px;padding
 button.quiet{background:none;color:var(--ink);text-decoration:underline;text-underline-offset:4px;padding-inline:10px}
 button:focus-visible,a:focus-visible{outline:3px solid #2f5bff;outline-offset:3px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-#pic img{display:block;width:100%;height:auto;margin-top:18px}
+#pic{margin-top:18px}
+#dl{width:100%;background:var(--red)}
+#pic img{display:block;width:100%;height:auto;margin:18px 0 14px}
 [hidden]{display:none!important}
 footer{text-align:center}
 footer a{color:#fff;font-weight:700}
@@ -72,7 +74,7 @@ footer p{margin:0 0 6px}
 <p class="big" id="low"></p>
 <p>Ma tkteb 7ta objectif daba. F l'episode 2, ghankhtaro les priorités ou nktbo les objectifs dyal kol aspect.</p>
 <div class="acts"><button type="button" id="save">Sawb l'image dyali</button><button type="button" class="quiet" id="clear">Bda mn jdid</button></div>
-<div id="pic" hidden><p class="note">Brek 3la l'image ou khlli sb3k 3liha bach tsauvegardiha.</p><img id="img" alt="L'image dyal no9at dyalk"></div>
+<div id="pic" hidden><button type="button" id="dl">Télécharger l'image</button><img id="img" alt="L'image dyal no9at dyalk"><p class="note">Ma tsauvegardatch? Khlli sb3k 3la l'image, wla 7ell l'page f Safari wla Chrome.</p></div>
 </div>
 </div></section>
 
@@ -82,7 +84,7 @@ footer p{margin:0 0 6px}
 {
 const A=[['🤝','relations'],['💪','sse7a'],['📚','l9raya'],['💼','lkhdma'],['✍️','self-dev'],['💰','lflouss']];
 const KEY='the-map-ep1',$=i=>document.getElementById(i);
-let s=Array(6).fill(0);
+let s=Array(6).fill(0),blob;
 const ok=v=>Array.isArray(v)&&v.length===6&&v.every(n=>Number.isInteger(n)&&n>=0&&n<=10);
 $('form').innerHTML=A.map(([e,n],i)=>`<fieldset><legend><i aria-hidden="true">${e}</i>${n}</legend><output id="o${i}"></output><div class="dots">${Array.from({length:10},(_,k)=>`<label><input type="radio" name="a${i}" id="a${i}-${k+1}" value="${k+1}" aria-label="${n}: ${k+1}/10"><span aria-hidden="true">${k+1}</span></label>`).join('')}</div></fieldset>`).join('');
 const names=v=>A.filter((_,i)=>s[i]===v).map(a=>a[1]).join(', ');
@@ -128,7 +130,16 @@ function picture(){
 }
 $('save').onclick=async()=>{
   try{await Promise.all([document.fonts.load('900 98px Inter','the map'),document.fonts.load('700 58px Caveat','sse7a 10')])}catch{}
-  const c=picture();$('img').src=c.toDataURL('image/png');$('pic').hidden=false;$('pic').scrollIntoView({block:'start'});
+  const c=picture();$('img').src=c.toDataURL('image/png');blob=await new Promise(d=>c.toBlob(d,'image/png'));$('pic').hidden=false;$('pic').scrollIntoView({block:'start'});
+};
+// iPhone and iPad: the share sheet has "Save Image", which puts it in Photos. Elsewhere: a normal download.
+$('dl').onclick=async()=>{
+  const name='the-map-2026.png',ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+  if(ios){
+    const files=[new File([blob],name,{type:'image/png'})];
+    if(navigator.canShare?.({files}))try{await navigator.share({files});return}catch(e){if(e.name==='AbortError')return}
+  }
+  const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
 };
 const start=d=>{let v=d&&d.s;if(!ok(v))try{v=JSON.parse(localStorage.getItem(KEY))}catch{}if(ok(v))s=v;draw()};
 const h=window.claude?.hot;h?.snapshot?.(()=>({s}));h?.ready?h.ready(start):start(h?.data);
